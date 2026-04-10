@@ -1,0 +1,167 @@
+{
+  "info": {
+    "name": "Renegociacao Service - Itau",
+    "description": "Collection para demonstração do sistema de Renegociação de Dívidas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Listar Dividas do Cliente",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/CLI-001/dividas",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "CLI-001", "dividas"]
+        },
+        "description": "Retorna todas as dívidas agrupadas do cliente CLI-001 (Joao Silva)"
+      }
+    },
+    {
+      "name": "1b. Listar Dividas - Cliente Nao Encontrado (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/CLI-999/dividas",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "CLI-999", "dividas"]
+        },
+        "description": "Demonstra o GlobalExceptionHandler retornando 404 com mensagem estruturada"
+      }
+    },
+    {
+      "name": "2. Simular Renegociacao",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"CLI-001\",\n  \"dividaIds\": [\"DIV-001\", \"DIV-002\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/simular",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "simular"]
+        },
+        "description": "Simula 4 planos: 1x (20% desconto), 3x (10% desc + 1.5% a.m.), 6x (5% desc + 1.8% a.m.), 12x (2.0% a.m.)"
+      }
+    },
+    {
+      "name": "3. Listar Ofertas do Cliente",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/CLI-001/ofertas",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "CLI-001", "ofertas"]
+        },
+        "description": "Retorna ofertas personalizadas disponíveis para o cliente"
+      }
+    },
+    {
+      "name": "4a. Efetivar Acordo - A Vista (1x)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"CLI-001\",\n  \"dividaIds\": [\"DIV-001\", \"DIV-002\"],\n  \"numeroParcelas\": 1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/acordo",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "acordo"]
+        },
+        "description": "Efetiva acordo à vista com 20% de desconto. Retorna acordoId e codigoAcordo."
+      }
+    },
+    {
+      "name": "4b. Efetivar Acordo - Parcelado (6x)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"CLI-001\",\n  \"dividaIds\": [\"DIV-001\", \"DIV-002\"],\n  \"numeroParcelas\": 6\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/acordo",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "acordo"]
+        },
+        "description": "Efetiva acordo em 6x com 5% de desconto e 1.8% a.m. de juros"
+      }
+    },
+    {
+      "name": "5. Buscar Acordo por ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/acordo/{{acordoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "acordo", "{{acordoId}}"]
+        },
+        "description": "Busca o acordo salvo. Cole o acordoId retornado pelo passo 4a ou 4b na variavel acordoId"
+      }
+    },
+    {
+      "name": "5b. Buscar Acordo - Nao Encontrado (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/acordo/id-inexistente",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "acordo", "id-inexistente"]
+        },
+        "description": "Demonstra o GlobalExceptionHandler retornando 404 para acordo inexistente"
+      }
+    },
+    {
+      "name": "4c. Efetivar Acordo - Divida Inexistente (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"CLI-001\",\n  \"dividaIds\": [\"DIV-999\"],\n  \"numeroParcelas\": 3\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/renegociacao/acordo",
+          "host": ["{{baseUrl}}"],
+          "path": ["renegociacao", "acordo"]
+        },
+        "description": "Demonstra o GlobalExceptionHandler retornando 404 para dívida inexistente"
+      }
+    }
+  ]
+}

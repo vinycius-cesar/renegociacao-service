@@ -1,0 +1,288 @@
+openapi: 3.0.3
+info:
+  title: Renegociacao Service API
+  description: API para modernizacao do sistema de Cobranca e Renegociacao de Dividas
+  version: 1.0.0
+
+tags:
+  - name: renegociacao
+    description: Operacoes de renegociacao de dividas
+
+paths:
+  /clientes/{clienteId}/dividas:
+    get:
+      tags:
+        - renegociacao
+      summary: Lista e agrupa as dividas do cliente
+      operationId: listarDividas
+      parameters:
+        - name: clienteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Agrupamento de dividas do cliente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgrupamentoDividaResponse'
+        '404':
+          description: Cliente nao encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroResponse'
+
+  /renegociacao/simular:
+    post:
+      tags:
+        - renegociacao
+      summary: Simula planos de renegociacao
+      operationId: simularRenegociacao
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulacaoRequest'
+      responses:
+        '200':
+          description: Planos de renegociacao disponiveis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulacaoResponse'
+        '400':
+          description: Requisicao invalida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroResponse'
+
+  /clientes/{clienteId}/ofertas:
+    get:
+      tags:
+        - renegociacao
+      summary: Lista ofertas disponiveis para o cliente
+      operationId: listarOfertas
+      parameters:
+        - name: clienteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ofertas disponiveis
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfertaResponse'
+
+  /renegociacao/acordo/{acordoId}:
+    get:
+      tags:
+        - renegociacao
+      summary: Busca um acordo efetivado pelo ID
+      operationId: buscarAcordo
+      parameters:
+        - name: acordoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Acordo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcordoResponse'
+        '404':
+          description: Acordo nao encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroResponse'
+
+  /renegociacao/acordo:
+    post:
+      tags:
+        - renegociacao
+      summary: Efetiva o acordo de renegociacao
+      operationId: efetivarAcordo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcordoRequest'
+      responses:
+        '201':
+          description: Acordo efetivado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcordoResponse'
+        '400':
+          description: Requisicao invalida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroResponse'
+
+components:
+  schemas:
+    DividaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        produto:
+          type: string
+          enum: [CARTAO_CREDITO, CREDITO_PESSOAL, CHEQUE_ESPECIAL, FINANCIAMENTO]
+        valorOriginal:
+          type: number
+          format: double
+        valorAtualizado:
+          type: number
+          format: double
+        dataVencimento:
+          type: string
+          format: date
+        diasAtraso:
+          type: integer
+        status:
+          type: string
+          enum: [EM_ATRASO, NEGATIVADO, RENEGOCIADO]
+
+    AgrupamentoDividaResponse:
+      type: object
+      properties:
+        clienteId:
+          type: string
+        nomeCliente:
+          type: string
+        totalDivida:
+          type: number
+          format: double
+        quantidadeDividas:
+          type: integer
+        dividas:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividaResponse'
+
+    SimulacaoRequest:
+      type: object
+      required:
+        - clienteId
+        - dividaIds
+      properties:
+        clienteId:
+          type: string
+        dividaIds:
+          type: array
+          items:
+            type: string
+
+    PlanoParcelamento:
+      type: object
+      properties:
+        numeroParcelas:
+          type: integer
+        valorParcela:
+          type: number
+          format: double
+        totalComJuros:
+          type: number
+          format: double
+        percentualDesconto:
+          type: number
+          format: double
+        taxaJurosMensal:
+          type: number
+          format: double
+
+    SimulacaoResponse:
+      type: object
+      properties:
+        clienteId:
+          type: string
+        totalDividaOriginal:
+          type: number
+          format: double
+        planos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanoParcelamento'
+
+    OfertaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        tipo:
+          type: string
+          enum: [DESCONTO_JUROS, DESCONTO_MULTA, PARCELAMENTO_ESPECIAL, ISENCAO_ENCARGOS]
+        descricao:
+          type: string
+        percentualDesconto:
+          type: number
+          format: double
+
+    AcordoRequest:
+      type: object
+      required:
+        - clienteId
+        - dividaIds
+        - numeroParcelas
+      properties:
+        clienteId:
+          type: string
+        dividaIds:
+          type: array
+          items:
+            type: string
+        numeroParcelas:
+          type: integer
+        ofertaId:
+          type: string
+
+    AcordoResponse:
+      type: object
+      properties:
+        acordoId:
+          type: string
+        status:
+          type: string
+        clienteId:
+          type: string
+        valorTotal:
+          type: number
+          format: double
+        numeroParcelas:
+          type: integer
+        valorParcela:
+          type: number
+          format: double
+        dataVencimentoPrimeiraParcela:
+          type: string
+          format: date
+        codigoAcordo:
+          type: string
+
+    ErroResponse:
+      type: object
+      properties:
+        codigo:
+          type: string
+        mensagem:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
